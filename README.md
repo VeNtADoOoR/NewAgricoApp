@@ -12,7 +12,7 @@ By selecting a farm plot or area of interest on an interactive map, users can in
 - **Interactive Field Selection:** Identify target zones or plots directly on a map interface.
 - **Vegetation & Moisture Indices:** Compute and visualize:
   - **NDVI** (Normalized Difference Vegetation Index)
-  - **RVI** (Ratio Vegetation Index)
+  - **EVI** (Enhanced Vegetation Index)
   - **NDII** (Normalized Difference Infrared Index)
 - **Anomaly Detection:** Flag irregular patterns or potential crop/field issues across monitored areas.
 

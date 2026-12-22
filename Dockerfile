@@ -8,7 +8,11 @@ RUN apt-get update && apt-get install -y \
     git \
     unzip \
     zip \
+    python3 python3-pip \
     && docker-php-ext-install pdo pdo_mysql
+
+RUN pip3 install --break-system-packages earthengine-api
+ENV PYTHON_BIN=python3
 
 # Install GDAL PHP bindings (optional, depending on use)
 #RUN pecl install gdal \

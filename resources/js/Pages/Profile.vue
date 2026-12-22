@@ -37,6 +37,8 @@
                 <h2 class="text-lg font-semibold mb-4">Edit Email</h2>
                 <input type="email" v-model="email" placeholder="Email Address"
                     class="border border-gray-300 p-2 rounded-md w-full" />
+                <input type="password" v-model="currentPassword" placeholder="Current password (required to change email)"
+                    class="w-full mt-2 border-gray-300 rounded-md" />
                 <button type="submit"
                     class="mt-4 bg-green-700 text-white py-2 px-6 rounded-md hover:bg-green-500 transition duration-200">
                     Verify
@@ -123,6 +125,7 @@ const updateEmail = async () => {
         // Make a request to update the email
         const response = await axios.post('/api/user/update-email', {
             email: email.value,
+            current_password: currentPassword.value,
         });
 
         // Handle success

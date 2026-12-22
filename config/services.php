@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    'gee' => [
+        'python' => env('PYTHON_BIN', 'python'),
+        'project' => env('GEE_PROJECT', 'ee-ventador'),
+        'service_account' => env('GEE_SERVICE_ACCOUNT'),
+        'key_file' => env('GEE_KEY_FILE'),
+    ],
+
+    'google_maps' => [
+        'key' => env('GOOGLE_MAPS_KEY'),
+    ],
+
 ];
