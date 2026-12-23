@@ -85,7 +85,7 @@ class FarmZoneController extends Controller
         $result = $this->runScript($this->ownedFarm($id), $index);
 
         if (!isset($result['tile_url'])) {
-            return response()->json(['error' => strtoupper($index) . ' calculation failed'], 500);
+            return $this->scriptError($result, strtoupper($index) . ' calculation failed');
         }
 
         return response()->json([
@@ -104,7 +104,7 @@ class FarmZoneController extends Controller
         $result = $this->runScript($this->ownedFarm($id), $index, [$dates['date1'], $dates['date2']]);
 
         if (!isset($result['tile_url_date1'], $result['tile_url_date2'])) {
-            return response()->json(['error' => strtoupper($index) . ' comparison failed'], 500);
+            return $this->scriptError($result, strtoupper($index) . ' comparison failed');
         }
 
         return response()->json([
@@ -113,11 +113,24 @@ class FarmZoneController extends Controller
         ]);
     }
 
+    /** Only the "no clear image" message is meant for users; other details stay in the log. */
+    private function scriptError(?array $result, string $fallback)
+    {
+        $error = $result['error'] ?? '';
+
+        return str_starts_with($error, 'No clear image')
+            ? response()->json(['error' => $error], 422)
+            : response()->json(['error' => $fallback], 500);
+    }
+
     /** Arguments are passed as an array, so no shell ever interprets them. */
     private function runScript(FarmZone $farm, string $index, array $dates = []): ?array
     {
+        // getenv() is passed explicitly because on Windows, under `php artisan serve`,
+        // Symfony Process otherwise drops system variables such as PATH and SYSTEMROOT.
         $process = Process::timeout(90)
             ->env(array_filter([
+                ...getenv(),
                 'GEE_PROJECT' => config('services.gee.project'),
                 'GEE_SERVICE_ACCOUNT' => config('services.gee.service_account'),
                 'GEE_KEY_FILE' => config('services.gee.key_file'),
