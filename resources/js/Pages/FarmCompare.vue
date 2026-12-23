@@ -45,6 +45,8 @@
                         focus:ring-2 focus:ring-blue-500 focus:border-transparent transition duration-300 ease-in-out hover:shadow-lg" />
                 </div>
             </div>
+            <p v-if="errorMessage" role="alert"
+                class="bg-red-100 text-red-700 p-4 rounded shadow-lg self-center mt-4">{{ errorMessage }}</p>
             <!-- Legend Container -->
             <div class="flex-shrink-0 w-1/4 self-center my-5">
                 <div class="bg-white p-4 rounded shadow-lg"
@@ -132,6 +134,12 @@ const NdiiLoading = ref(false); // Track NDII loading state
 const ndviLayerVisible = ref(false); // Track if NDVI layer is visible
 const eviLayerVisible = ref(false);
 const ndiiLayerVisible = ref(false); // Track if NDII layer is visible
+const errorMessage = ref(''); // Shown to the user when a layer fails to load
+
+const showError = (error, index) => {
+    console.error(`Error fetching ${index} layer:`, error);
+    errorMessage.value = error.response?.data?.error ?? `Could not load the ${index} layer. Please try again.`;
+};
 
 const getFarmIdFromUrl = () => {
     const url = new URL(window.location.href);
@@ -210,6 +218,7 @@ const initializeMaps = () => {
 const fetchNDVI = async () => {
     if (selectedDate1.value && selectedDate2.value) {
         NdviLoading.value = true;
+        errorMessage.value = '';
         try {
             const response = await axios.get(`/api/farm-zone/${farmId.value}/ndvi-comparison`, {
                 params: {
@@ -235,7 +244,7 @@ const fetchNDVI = async () => {
             ndviLayer2.value = L.tileLayer(tileUrlDate2, { opacity: 0.8, attribution: 'NDVI Layer for Date 2' }).addTo(map2.value);
 
         } catch (error) {
-            console.error('Error fetching NDVI data:', error);
+            showError(error, 'NDVI');
         }
         finally {
             NdviLoading.value = false; // End loading
@@ -249,6 +258,7 @@ const fetchNDVI = async () => {
 const fetchEVI = async () => {
     if (selectedDate1.value && selectedDate2.value) {
         EviLoading.value = true;
+        errorMessage.value = '';
         try {
             const response = await axios.get(`/api/farm-zone/${farmId.value}/evi-comparison`, {
                 params: {
@@ -273,7 +283,7 @@ const fetchEVI = async () => {
             eviLayer2.value = L.tileLayer(tileUrlDate2, { opacity: 0.8, attribution: 'EVI Layer for Date 2' }).addTo(map2.value);
 
         } catch (error) {
-            console.error('Error fetching EVI data:', error);
+            showError(error, 'EVI');
         }
         finally {
             EviLoading.value = false; // End loading
@@ -286,6 +296,7 @@ const fetchEVI = async () => {
 const fetchNDII = async () => {
     if (selectedDate1.value && selectedDate2.value) {
         NdiiLoading.value = true;
+        errorMessage.value = '';
         try {
             const response = await axios.get(`/api/farm-zone/${farmId.value}/ndii-comparison`, {
                 params: {
@@ -310,7 +321,7 @@ const fetchNDII = async () => {
             ndiiLayer2.value = L.tileLayer(tileUrlDate2, { opacity: 0.8, attribution: 'NDII Layer for Date 2' }).addTo(map2.value);
 
         } catch (error) {
-            console.error('Error fetching NDII data:', error);
+            showError(error, 'NDII');
         }
         finally {
             NdiiLoading.value = false; // End loading

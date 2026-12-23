@@ -35,6 +35,7 @@
 
       <!-- Legend Container -->
       <div class="flex-shrink-0 w-1/4">
+        <p v-if="errorMessage" role="alert" class="bg-red-100 text-red-700 p-4 rounded shadow-lg mb-4">{{ errorMessage }}</p>
         <div class="bg-white p-4 rounded shadow-lg" v-if="ndviLayerVisible || eviLayerVisible || ndiiLayerVisible">
           <h3 class="font-bold mb-2" v-if="ndviLayerVisible">NDVI Legend</h3>
           <h3 class="font-bold mb-2" v-if="eviLayerVisible">EVI Legend</h3>
@@ -282,6 +283,12 @@ const ndiiLayer = ref(null); // Store NDII layer reference
 const ndviLayerVisible = ref(false); // Track if NDVI layer is visible
 const eviLayerVisible = ref(false);
 const ndiiLayerVisible = ref(false); // Track if NDII layer is visible
+const errorMessage = ref(''); // Shown to the user when a layer fails to load
+
+const showError = (error, index) => {
+  console.error(`Error fetching ${index} layer:`, error);
+  errorMessage.value = error.response?.data?.error ?? `Could not load the ${index} layer. Please try again.`;
+};
 const NdviLoading = ref(false); // Track NDVI loading state
 const EviLoading = ref(false); // Track EVI loading state
 const NdiiLoading = ref(false); // Track NDII loading state
@@ -341,6 +348,7 @@ const initializeMap = () => {
 // Show NDVI Layer Button Handler
 const showNDVILayer = async () => {
   NdviLoading.value = true; // Start loading
+  errorMessage.value = '';
   try {
     const response = await axios.get(`/api/farm-zone/${farmId.value}/ndvi`);
     const ndviTileUrl = response.data.tileUrl;
@@ -370,7 +378,7 @@ const showNDVILayer = async () => {
 
     ndviLayerVisible.value = true; // Show NDVI layer legend
   } catch (error) {
-    console.error('Error fetching NDVI layer:', error);
+    showError(error, 'NDVI');
   } finally {
     NdviLoading.value = false; // End loading
   }
@@ -379,6 +387,7 @@ const showNDVILayer = async () => {
 // Show EVI Layer Button Handler
 const showEVILayer = async () => {
   EviLoading.value = true; // Start loading
+  errorMessage.value = '';
   try {
     const response = await axios.get(`/api/farm-zone/${farmId.value}/evi`);
     const eviTileUrl = response.data.tileUrl;
@@ -410,7 +419,7 @@ const showEVILayer = async () => {
 
     eviLayerVisible.value = true; // Show EVI layer legend
   } catch (error) {
-    console.error('Error fetching EVI layer:', error);
+    showError(error, 'EVI');
   } finally {
     EviLoading.value = false; // End loading
   }
@@ -419,6 +428,7 @@ const showEVILayer = async () => {
 // Show NDII Layer Button Handler
 const showNDIILayer = async () => {
   NdiiLoading.value = true; // Start loading
+  errorMessage.value = '';
   try {
     const response = await axios.get(`/api/farm-zone/${farmId.value}/ndii`);
     const ndiiTileUrl = response.data.tileUrl;
@@ -449,7 +459,7 @@ const showNDIILayer = async () => {
 
     ndiiLayerVisible.value = true; // Show NDII layer legend
   } catch (error) {
-    console.error('Error fetching NDII layer:', error);
+    showError(error, 'NDII');
   } finally {
     NdiiLoading.value = false; // End loading
   }
