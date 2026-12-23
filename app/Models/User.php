@@ -24,6 +24,13 @@ class User extends Authenticatable implements MustVerifyEmail
      *
      * @var array<int, string>
      */
+    protected $authPasswordName = 'agr_password';
+
+    public function farmZones()
+    {
+        return $this->hasMany(FarmZone::class);
+    }
+
     protected $fillable = [
         'agr_fname',
         'agr_lname',

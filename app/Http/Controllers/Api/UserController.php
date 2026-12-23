@@ -26,8 +26,13 @@ class UserController extends Controller
 
     public function updateName(Request $request, $id)
     {
-        // Find the user by ID
-        $user = User::find($id);
+        $request->validate([
+            'agr_fname' => 'required|string|max:255',
+            'agr_lname' => 'required|string|max:255',
+        ]);
+
+        // Always edit the signed-in user; the ID in the URL is ignored
+        $user = Auth::user();
         // Check if the user exists
         if ($user) {
             // Update the user name
@@ -86,9 +91,14 @@ class UserController extends Controller
         // Validate incoming request
         $request->validate([
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore(Auth::id())],
+            'current_password' => ['required', 'string'],
         ]);
 
         $user = Auth::user();
+
+        if (!Hash::check($request->current_password, $user->agr_password)) {
+            return response()->json(['message' => 'Current password is incorrect.'], 422);
+        }
 
         // Check if the email has changed and the user must verify the email
         if ($request->email !== $user->email) {
