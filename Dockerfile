@@ -1,33 +1,45 @@
-# Use an official PHP runtime as a parent image
-FROM php:8.3-fpm
+# 1. PHP packages (the frontend build also needs vendor/, for Ziggy and Jetstream views)
+FROM composer:2 AS vendor
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs
+COPY . .
+RUN composer dump-autoload --no-dev --optimize --no-scripts
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    libgdal-dev \
-    gdal-bin \
-    git \
-    unzip \
-    zip \
-    python3 python3-pip \
-    && docker-php-ext-install pdo pdo_mysql
+# 2. Vue / Tailwind build
+FROM node:22-alpine AS frontend
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+COPY --from=vendor /app/vendor ./vendor
+ARG VITE_APP_NAME=Laravel
+ENV VITE_APP_NAME=$VITE_APP_NAME
+RUN npm run build
 
-RUN pip3 install --break-system-packages earthengine-api
+# 3. Final image: Apache + PHP + Python for the Earth Engine script
+FROM php:8.3-apache
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 python3-pip \
+    && pip3 install --no-cache-dir --break-system-packages earthengine-api==1.7.57 \
+    && docker-php-ext-install pdo_mysql opcache \
+    && a2enmod rewrite \
+    && rm -rf /var/lib/apt/lists/*
+
+# Serve only public/, and let Laravel's public/.htaccess handle the routes
+RUN sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/*.conf \
+    && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
 ENV PYTHON_BIN=python3
-
-# Install GDAL PHP bindings (optional, depending on use)
-#RUN pecl install gdal \
-#    && docker-php-ext-enable gdal
-
-# Set the working directory inside the container
 WORKDIR /var/www/html
 
-# Copy existing application directory contents
-COPY . /var/www/html
+COPY . .
+COPY --from=vendor /app/vendor ./vendor
+COPY --from=frontend /app/public/build ./public/build
+RUN php artisan package:discover --ansi \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod +x docker/entrypoint.sh
 
-# Install Composer and Laravel dependencies
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
-RUN composer install
-
-# Expose port 9000 and start php-fpm server
-EXPOSE 9000
-CMD ["php-fpm"]
+EXPOSE 80
+ENTRYPOINT ["docker/entrypoint.sh"]
+CMD ["apache2-foreground"]
